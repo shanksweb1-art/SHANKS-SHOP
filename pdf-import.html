@@ -329,6 +329,7 @@ function matchProduct(extractedName){
 }
 
 function renderExtracted(){
+    recalcTotals();
     var q=$('extractedSearch').value.toLowerCase();
     var body=$('extractedBody');
     var filtered=extracted.filter(function(it){
@@ -361,14 +362,13 @@ function renderExtracted(){
             '<button class="icon-btn delete" onclick="removeExtracted('+i+')"><i class="fas fa-trash"></i></button>'+
             '</td></tr>';
     }).join('');
-    recalcTotals();
+    // recalcTotals already called at top
 }
 
 function recalcTotals(){
     extracted.forEach(function(it){
         it.lineTotal=num(it.qty)*num(it.unitPrice);
     });
-    renderExtracted();
 }
 
 function editField(idx,field,value){
