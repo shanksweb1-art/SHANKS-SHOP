@@ -240,7 +240,7 @@ function startExtraction(){
     autoMatchAll();
     renderExtracted();
     $('extractedPanel').style.display='block';
-    $('confirmPanel').style.display='none';
+    $('confirmPanel').style.display='block';
     $('rawTextPanel').style.display='none';
     $('extractedPanel').scrollIntoView({behavior:'smooth'});
     showToast('Extracted '+extracted.length+' item(s)');
