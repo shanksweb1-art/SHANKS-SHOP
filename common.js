@@ -431,11 +431,11 @@ var POS = (function() {
             var pages = await API.get('/admin/pages');
             if (Array.isArray(pages) && pages.length) {
                 pageConfig = pages;
-                try { localStorage.setItem('danzona_page_config', JSON.stringify(pages)); } catch (e) {}
+                try { localStorage.setItem('danzona_page_config_v2', JSON.stringify(pages)); } catch (e) {}
             }
         } catch (e) {
             try {
-                var cached = JSON.parse(localStorage.getItem('danzona_page_config') || 'null');
+                var cached = JSON.parse(localStorage.getItem('danzona_page_config_v2') || 'null');
                 if (cached && cached.length) pageConfig = cached;
             } catch (e2) { pageConfig = null; }
         }
