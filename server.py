@@ -4775,7 +4775,7 @@ PAGE_CATALOG = [
     {'key': 'stock-transfer.html', 'label': 'Stock Transfer', 'group': 'Operations', 'icon': 'fa-truck-ramp-box', 'module': 'stock'},
     {'key': 'stock-count.html', 'label': 'Stock Count', 'group': 'Operations', 'icon': 'fa-clipboard-check', 'module': 'stock'},
     {'key': 'write-offs.html', 'label': 'Write-offs', 'group': 'Operations', 'icon': 'fa-trash', 'module': 'stock'},
-    {'key': 'pdf-import.html', 'label': 'Import Sales (PDF)', 'group': 'Operations', 'icon': 'fa-file-import', 'module': 'stock'},
+    {'key': 'pdf-import.html', 'label': 'Import Inventory (PDF)', 'group': 'Operations', 'icon': 'fa-file-import', 'module': 'stock'},
     {'key': 'messages.html', 'label': 'Messages', 'group': 'Operations', 'icon': 'fa-envelope', 'module': 'core'},
 
     {'key': 'audit-log.html', 'label': 'Audit Log', 'group': 'Reports', 'icon': 'fa-clipboard-list', 'module': 'admin'},

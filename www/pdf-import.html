@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Import Sales from PDF - SHANKS SHOP MANAGEMENT</title>
+    <title>Import Inventory from PDF - SHANKS SHOP MANAGEMENT</title>
     <link rel="icon" href="favicon.ico" sizes="32x32">
     <link rel="icon" href="favicon.png" type="image/png" sizes="512x512">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -65,7 +65,7 @@
 <div class="sidebar" id="sidebar"></div>
 <div class="main-content">
     <div class="header">
-        <h2><i class="fas fa-file-import"></i> Import Sales from PDF</h2>
+        <h2><i class="fas fa-file-import"></i> Import Inventory from PDF</h2>
         <div id="userMenu"></div>
         <div class="header-clock" id="topClock"></div>
     </div>
@@ -136,9 +136,9 @@
 
         <div id="confirmPanel" class="panel" style="display:none;margin-top:10px">
             <h3><i class="fas fa-check-double"></i> Confirm Import</h3>
-            <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Review matched items below. Unmatched items will be skipped. Stock will be deducted on import.</p>
+            <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Review extracted items. Matched items will have their stock updated; unmatched items will be created as new inventory products.</p>
             <div class="import-actions">
-                <button class="btn btn-success" onclick="confirmImport()"><i class="fas fa-save"></i> Import as Sale</button>
+                <button class="btn btn-success" onclick="confirmImport()"><i class="fas fa-save"></i> Add to Inventory</button>
                 <button class="btn btn-outline" onclick="goBackToExtracted()"><i class="fas fa-arrow-left"></i> Back</button>
             </div>
         </div>
@@ -452,48 +452,43 @@ function goBackToExtracted(){
 }
 
 function confirmImport(){
-    var items=extracted.filter(function(it){ return !!it.matchedProductId && num(it.qty)>0; });
-    if(!items.length){ showToast('Add and match at least one item',true); return; }
-    var saleItems=items.map(function(it){
-        var p=products.find(function(x){return String(x.id)===String(it.matchedProductId);});
-        return {
-            product_id: parseInt(it.matchedProductId),
-            name: it.matchedName||it.name,
-            qty: num(it.qty),
-            unit_price: num(it.unitPrice),
-            discount: 0,
-            pkg_type: 'pkt',
-            pkg_qty: 1,
-            cost_price: num(it.unitPrice),
-            cost_total: num(it.unitPrice)*num(it.qty),
-            line_total: num(it.lineTotal)
-        };
+    var items=extracted.filter(function(it){ return num(it.qty)>0; });
+    if(!items.length){ showToast('Add at least one item',true); return; }
+    var created=0, updated=0, skipped=0;
+    var promises=items.map(function(it){
+        var pid=it.matchedProductId;
+        if(pid){
+            // Update existing product stock
+            var p=products.find(function(x){return String(x.id)===String(pid);});
+            if(p){
+                var newStock=num(p.stock)+num(it.qty);
+                return API.updateProduct(pid,{stock:newStock, price: num(it.unitPrice)>0?num(it.unitPrice):p.price, cost_price: num(it.unitPrice)>0?num(it.unitPrice):p.cost_price}).then(function(){
+                    updated++;
+                }).catch(function(e){ skipped++; });
+            }
+            return Promise.resolve();
+        } else {
+            // Create new product
+            var sku='PDF-'+Date.now().toString().slice(-6)+'-'+Math.floor(Math.random()*1000);
+            var payload={
+                name: it.name||'Imported Item',
+                sku: sku,
+                category_name: 'Imported',
+                description: 'Imported from PDF',
+                price: num(it.unitPrice),
+                cost_price: num(it.unitPrice),
+                stock: num(it.qty),
+                reorder_level: 5
+            };
+            return API.saveProduct(payload).then(function(){
+                created++;
+            }).catch(function(e){ skipped++; });
+        }
     });
-    var subtotal=saleItems.reduce(function(s,it){return s+it.line_total;},0);
-    var total=subtotal;
-    var data={
-        date: new Date().toISOString(),
-        customer_id: $('importCustomer').value||null,
-        customer_name: $('importCustomer').options[$('importCustomer').selectedIndex]?$('importCustomer').options[$('importCustomer').selectedIndex].text:'Walk-in',
-        items: saleItems,
-        subtotal: subtotal,
-        discount_amount: 0,
-        tax: 0,
-        total: total,
-        payment_method: $('importPayment').value,
-        amount_tendered: total,
-        account_amount: 0,
-        change: 0,
-        cashier: API.getUserName?API.getUserName():'Cashier',
-        notes: 'Imported from PDF',
-        status: 'completed'
-    };
-    API.saveSale(data).then(function(res){
-        showToast('Sale imported successfully');
+    Promise.all(promises).then(function(){
+        showToast('Imported '+created+' new item(s), updated '+updated+' existing'+(skipped?' ('+skipped+' skipped)':''));
         clearImport();
-        // navigate to receipt if id returned
-        var id=res&&res.id?res.id:null;
-        if(id) POS.navigateTo('receipt.html?id='+id);
+        loadData(); // reload products
     }).catch(function(err){
         showToast('Import failed: '+(err.message||'API error'),true);
     });
