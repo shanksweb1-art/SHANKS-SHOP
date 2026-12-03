@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Import Sales from PDF - SHANKS SHOP MANAGEMENT</title>
+    <link rel="icon" href="favicon.ico" sizes="32x32">
+    <link rel="icon" href="favicon.png" type="image/png" sizes="512x512">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="common.css">
+    <script src="api.js"></script>
+    <script src="common.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        .panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 4px 12px rgba(0,0,0,.04)}
+        .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px}
+        .form-group{display:flex;flex-direction:column;gap:6px}
+        .form-group label{font-size:12px;font-weight:800;color:#374151;text-transform:uppercase;letter-spacing:.3px}
+        .form-control{padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;background:#fff}
+        .form-control:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+        .btn{padding:10px 14px;border:0;border-radius:8px;cursor:pointer;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:8px;transition:.2s}
+        .btn-primary{background:#10b981;color:#fff}
+        .btn-primary:hover{background:#059669}
+        .btn-outline{background:#fff;color:#111827;border:1px solid #d1d5db}
+        .btn-outline:hover{border-color:#10b981;color:#059669}
+        .btn-danger{background:#ef4444;color:#fff}
+        .btn-danger:hover{background:#dc2626}
+        .btn-sm{padding:6px 10px;font-size:12px}
+        .btn-secondary{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0}
+        .btn-secondary:hover{background:#e2e8f0}
+        table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:14px}
+        th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}
+        th{background:#f8fafc;color:#334155;font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:800}
+        tr:last-child td{border-bottom:none}
+        .badge{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.2px}
+        .badge-ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+        .badge-warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+        .badge-error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+        .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+        .kpi-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px}
+        .kpi-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:6px}
+        .kpi-value{font-size:20px;font-weight:900;color:var(--text)}
+        .drop-zone{border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;background:#fafafa;cursor:pointer;transition:.2s}
+        .drop-zone:hover{border-color:#10b981;background:#ecfdf5}
+        .drop-zone i{font-size:48px;color:#64748b;margin-bottom:12px;display:block}
+        .drop-zone p{color:#64748b;margin:0}
+        .text-preview{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;max-height:300px;overflow:auto;margin-top:10px;white-space:pre-wrap}
+        .empty-state{text-align:center;color:#6b7280;padding:30px;font-style:italic}
+        .import-summary{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+        .summary-pill{padding:8px 14px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--border);background:#fff}
+        .item-match select{width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#fff}
+        .item-match input{width:110px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px}
+        .line-total{font-weight:700;color:var(--text)}
+        .import-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+        .toast{position:fixed;bottom:20px;right:20px;padding:12px 18px;border-radius:8px;color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:9999;display:none}
+        .toast.error{background:#ef4444}
+        html[data-theme="dark"] .text-preview{background:#020617;color:#94a3b8}
+    </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#10b981">
+</head>
+<body>
+<div class="sidebar" id="sidebar"></div>
+<div class="main-content">
+    <div class="header">
+        <h2><i class="fas fa-file-import"></i> Import Sales from PDF</h2>
+        <div id="userMenu"></div>
+        <div class="header-clock" id="topClock"></div>
+    </div>
+    <div class="content">
+        <div class="page-head">
+            <div>
+                <h3>Import Receipt / Invoice PDF</h3>
+                <p>Upload a sales receipt or invoice PDF. Items are extracted and matched to your inventory, then imported as a sale.</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="form-row">
+                <div class="form-group" style="flex:1;min-width:260px">
+                    <label class="required">PDF File</label>
+                    <div class="drop-zone" onclick="$('pdfFile').click()">
+                        <i class="fas fa-file-pdf"></i>
+                        <p id="dropText">Drag &amp; drop a PDF here or click to browse</p>
+                        <input type="file" id="pdfFile" accept="application/pdf" style="display:none" onchange="handleFileSelect(this)">
+                    </div>
+                </div>
+                <div class="form-group" style="min-width:220px">
+                    <label>Customer</label>
+                    <select id="importCustomer" class="form-select"><option value="">Walk-in Customer</option></select>
+                </div>
+                <div class="form-group" style="min-width:160px">
+                    <label>Payment Method</label>
+                    <select id="importPayment" class="form-select">
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                        <option value="store_account">Store Account</option>
+                    </select>
+                </div>
+            </div>
+            <div class="import-actions">
+                <button class="btn btn-primary" onclick="startExtraction()" id="btnExtract" disabled><i class="fas fa-magic"></i> Extract Items</button>
+                <button class="btn btn-outline" onclick="clearImport()"><i class="fas fa-eraser"></i> Clear</button>
+            </div>
+        </div>
+
+        <div id="extractedPanel" class="panel" style="display:none">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3><i class="fas fa-receipt"></i> Extracted Items</h3>
+                <div class="import-summary">
+                    <span class="summary-pill" id="summaryItems">0 items</span>
+                    <span class="summary-pill" id="summaryTotal">₦0.00</span>
+                </div>
+            </div>
+            <div class="toolbar">
+                <input id="extractedSearch" class="search-input" placeholder="Search items..." oninput="renderExtracted()">
+                <button class="btn btn-outline btn-sm" onclick="autoMatchAll()"><i class="fas fa-magnet"></i> Auto-match Products</button>
+                <button class="btn btn-outline btn-sm" onclick="toggleReview()"><i class="fas fa-eye"></i> Show Raw Text</button>
+            </div>
+            <div class="table-wrap" style="max-height:520px;overflow:auto;">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Product (matched)</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Match</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="extractedBody"><tr><td colspan="7" class="empty-state">No items extracted yet.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="rawTextPanel" class="panel" style="display:none;margin-top:10px">
+            <h3><i class="fas fa-file-code"></i> Raw PDF Text</h3>
+            <div class="text-preview" id="rawText"></div>
+        </div>
+
+        <div id="confirmPanel" class="panel" style="display:none;margin-top:10px">
+            <h3><i class="fas fa-check-double"></i> Confirm Import</h3>
+            <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Review matched items below. Unmatched items will be skipped. Stock will be deducted on import.</p>
+            <div class="import-actions">
+                <button class="btn btn-success" onclick="confirmImport()"><i class="fas fa-save"></i> Import as Sale</button>
+                <button class="btn btn-outline" onclick="goBackToExtracted()"><i class="fas fa-arrow-left"></i> Back</button>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+    </div>
+</div>
+<div class="modal-overlay" id="productMatchModal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header"><h3>Match Product</h3><button class="modal-close" onclick="POS.closeModal('productMatchModal')">&times;</button></div>
+    <div style="padding:16px;">
+      <div class="form-group"><label>Extracted Name</label><input type="text" id="matchExtractedName" class="form-control" readonly></div>
+      <div class="form-group"><label>Select Inventory Product</label><select id="matchProductSelect" class="form-select"></select></div>
+      <div class="form-group"><label>Qty</label><input type="number" id="matchQty" class="form-control" min="0" step="1"></div>
+      <div class="form-group"><label>Unit Price</label><input type="number" id="matchUnitPrice" class="form-control" min="0" step="any"></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-secondary" onclick="POS.closeModal('productMatchModal')">Cancel</button><button class="btn btn-primary" onclick="saveProductMatch()">Save Match</button></div>
+  </div>
+</div>
+
+<script>
+function $(id){return document.getElementById(id);}
+var products=[];
+var customers=[];
+var extracted=[]; // {rawName, qty, unitPrice, lineTotal, matchedProductId, matchedName, matchScore, manual}
+var pdfText='';
+var currentMatchIndex=null;
+
+function fmtMoney(v){ return POS.formatCurrency(parseFloat(v)||0); }
+function esc(s){ return POS.esc(s); }
+function num(v,f){var n=parseFloat(v);return isNaN(n)?(f||0):n;}
+function showToast(m,err){ var t=$('toast'); t.textContent=m; t.className='toast'+(err?' error':''); t.style.display='block'; setTimeout(function(){ t.style.display='none'; },4000); }
+
+async function loadData(){
+    try{ products = await API.getProducts() || []; }catch(e){ products=[]; }
+    try{ customers = await API.getCustomers() || []; }catch(e){ customers=[]; }
+    var sel=$('importCustomer');
+    sel.innerHTML='<option value="">Walk-in Customer</option>'+customers.map(function(c){
+        var name=(c.firstName||c.first_name||'')+' '+(c.lastName||c.last_name||'');
+        return '<option value="'+c.id+'">'+esc(name||'Customer')+'</option>';
+    }).join('');
+}
+
+function handleFileSelect(input){
+    var file=input.files[0];
+    if(!file) return;
+    if(file.type!=='application/pdf' && !file.name.toLowerCase().endsWith('.pdf')){
+        showToast('Please select a PDF file',true);return;
+    }
+    $('dropText').textContent='Reading '+esc(file.name)+'...';
+    var reader=new FileReader();
+    reader.onload=function(e){
+        var arrayBuffer=e.target.result;
+        pdfjsLib.getDocument({data:arrayBuffer}).promise.then(function(pdf){
+            var promises=[];
+            for(var i=1;i<=pdf.numPages;i++) promises.push(pdf.getPage(i).then(function(page){return page.getTextContent();}));
+            Promise.all(promises).then(function(pages){
+                pdfText='';
+                pages.forEach(function(content){
+                    content.items.forEach(function(item){
+                        if(item.str) pdfText+=item.str+'\n';
+                    });
+                    pdfText+='\n---PAGE BREAK---\n';
+                });
+                $('dropText').textContent=esc(file.name)+' ('+pdf.numPages+' page(s))';
+                $('btnExtract').disabled=false;
+                showToast('PDF loaded. Click Extract Items.');
+            }).catch(function(err){
+                showToast('Failed to read PDF: '+(err.message||'error'),true);
+            });
+        }).catch(function(err){
+            showToast('Failed to load pdf.js: '+(err.message||'error'),true);
+        });
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+function startExtraction(){
+    if(!pdfText){showToast('No PDF loaded',true);return;}
+    var lines=pdfText.split(/\r?\n/);
+    extracted=[];
+    var idx=0;
+    lines.forEach(function(line){
+        var t=line.trim();
+        if(!t) return;
+        // skip obvious non-item lines
+        var low=t.toLowerCase();
+        if(low.indexOf('total')>-1 || low.indexOf('subtotal')>-1 || low.indexOf('tax')>-1 ||
+           low.indexOf('vat')>-1 || low.indexOf('change')>-1 || low.indexOf('cash')>-1 ||
+           low.indexOf('receipt')>-1 || low.indexOf('date')>-1 || low.indexOf('time')>-1 ||
+           low.indexOf('page break')>-1 || low.indexOf('thank')>-1 || low.indexOf('tel')>-1 ||
+           low.indexOf('phone')>-1 || low.indexOf('address')>-1) return;
+        var parsed=parseItemLine(t);
+        if(parsed){
+            parsed.id='ext-'+(idx++);
+            extracted.push(parsed);
+        }
+    });
+    autoMatchAll();
+    renderExtracted();
+    $('extractedPanel').style.display='block';
+    $('confirmPanel').style.display='none';
+    $('rawTextPanel').style.display='none';
+    $('extractedPanel').scrollIntoView({behavior:'smooth'});
+    showToast('Extracted '+extracted.length+' item(s)');
+}
+
+// Try to parse a receipt line into {name, qty, unitPrice, lineTotal}
+function parseItemLine(line){
+    // Remove leading bullet/numbering
+    var s=line.replace(/^[\s\-\*\u2022\u25aa]+/,'').trim();
+    if(s.length<2) return null;
+    // Patterns:
+    // 1) "NAME 2 x 500.00 = 1000.00"
+    // 2) "2 x NAME @ 500 = 1000"
+    // 3) "NAME x2 1000.00"
+    // 4) "NAME           2   500.00   1000.00"
+    // 5) "NAME 1000.00"  (qty 1)
+    var m;
+    var name=s, qty=1, unitPrice=0, lineTotal=0;
+
+    // Try explicit "x" multiplication with totals
+    m=s.match(/^(.+?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×@]\s*([\d,.]+)\s*(?:=|)\s*([\d,.]+)?\s*$/);
+    if(m){
+        name=m[1].trim(); qty=num(m[2],1); unitPrice=num(m[3]); lineTotal=num(m[4]||unitPrice*qty);
+        return cleanItem(name,qty,unitPrice,lineTotal);
+    }
+    // "NAME ... qty ... unitPrice ... lineTotal" (columns)
+    m=s.match(/^(.+?)\s+(\d{1,3})\s+([\d,.]+)\s+([\d,.]+)\s*$/);
+    if(m){
+        name=m[1].trim(); qty=num(m[2],1); unitPrice=num(m[3]); lineTotal=num(m[4]);
+        if(lineTotal===0) lineTotal=unitPrice*qty;
+        return cleanItem(name,qty,unitPrice,lineTotal);
+    }
+    // "NAME ... lineTotal" with qty 1
+    m=s.match(/^(.+?)\s+([\d,.]{3,})\s*$/);
+    if(m){
+        var possible=num(m[2]);
+        if(possible>0 && possible<1000000){
+            name=m[1].trim(); unitPrice=possible; lineTotal=possible; qty=1;
+            return cleanItem(name,qty,unitPrice,lineTotal);
+        }
+    }
+    return null;
+}
+
+function cleanItem(name,qty,unitPrice,lineTotal){
+    name=name.replace(/[|¦]/g,' ').replace(/\s{2,}/g,' ').trim();
+    if(name.length<2) return null;
+    var lt = lineTotal>0 ? lineTotal : unitPrice*qty;
+    return {name:name, qty:qty>0?qty:1, unitPrice:unitPrice>0?unitPrice:0, lineTotal:lt, matchedProductId:'', matchedName:'', matchScore:0, manual:false};
+}
+
+function autoMatchAll(){
+    extracted.forEach(function(it){
+        var best=matchProduct(it.name);
+        it.matchedProductId=best.id;
+        it.matchedName=best.name||it.name;
+        it.matchScore=best.score;
+        it.manual=false;
+    });
+    renderExtracted();
+}
+
+function matchProduct(extractedName){
+    var best={id:'',name:'',score:0};
+    var en=extractedName.toLowerCase();
+    products.forEach(function(p){
+        var pname=(p.name||'').toLowerCase();
+        var sku=(p.sku||'').toLowerCase();
+        var barcode=(p.barcode||'').toLowerCase();
+        var score=0;
+        if(en===pname || en===sku || en===barcode) score=100;
+        else if(pname.indexOf(en)>-1 || en.indexOf(pname)>-1) score=80;
+        else if(sku.indexOf(en)>-1 || barcode.indexOf(en)>-1) score=70;
+        else {
+            // token overlap
+            var etokens=en.split(/\s+/).filter(Boolean);
+            var ptokens=pname.split(/\s+/).filter(Boolean);
+            var common=0;
+            etokens.forEach(function(t){ if(ptokens.indexOf(t)>-1) common++; });
+            if(etokens.length && common/etokens.length>=0.6) score=50;
+        }
+        if(score>best.score){ best={id:String(p.id||''), name:p.name||'-', score:score}; }
+    });
+    return best;
+}
+
+function renderExtracted(){
+    var q=$('extractedSearch').value.toLowerCase();
+    var body=$('extractedBody');
+    var filtered=extracted.filter(function(it){
+        var text=[it.name,it.matchedName].join(' ').toLowerCase();
+        return !q || text.indexOf(q)>-1;
+    });
+    $('summaryItems').textContent=filtered.length+' items';
+    var total=filtered.reduce(function(s,it){return s+it.lineTotal;},0);
+    $('summaryTotal').textContent=fmtMoney(total);
+    if(!filtered.length){ body.innerHTML='<tr><td colspan="7" class="empty-state">No items match.</td></tr>'; return; }
+    body.innerHTML=filtered.map(function(it,i){
+        var matched=!!it.matchedProductId;
+        var badgeCls=matched?'badge-ok':(it.matchScore>=50?'badge-warn':'badge-error');
+        var badgeLabel=matched?'Matched':(it.matchScore>=50?'Review':'Unmatched');
+        var productOpt='';
+        products.forEach(function(p){
+            var sel=(String(p.id)===String(it.matchedProductId))?'selected':'';
+            productOpt+='<option value="'+esc(p.id||'')+'" '+sel+'>'+esc(p.name||'-')+' ('+esc(p.sku||'')+')</option>';
+        });
+        return '<tr>'+
+            '<td>'+(i+1)+'</td>'+
+            '<td><div class="item-match"><select onchange="changeMatch('+i+',this.value)">'+productOpt+'</select>'+
+            '<div style="font-size:11px;color:#64748b;margin-top:2px">'+esc(it.name)+'</div></div></td>'+
+            '<td><input type="number" value="'+it.qty+'" min="0" step="1" onchange="editField('+i+',\'qty\',this.value)" class="form-control"></td>'+
+            '<td><input type="number" value="'+it.unitPrice+'" min="0" step="any" onchange="editField('+i+',\'unitPrice\',this.value)" class="form-control"></td>'+
+            '<td class="line-total">'+fmtMoney(it.lineTotal)+'</td>'+
+            '<td><span class="badge '+badgeCls+'">'+badgeLabel+' ('+it.matchScore+')</span></td>'+
+            '<td class="action-btns">'+
+            (matched?'<button class="icon-btn edit" onclick="openMatchModal('+i+')"><i class="fas fa-edit"></i></button>':'<button class="icon-btn edit" onclick="openMatchModal('+i+')"><i class="fas fa-link"></i> Match</button>')+
+            '<button class="icon-btn delete" onclick="removeExtracted('+i+')"><i class="fas fa-trash"></i></button>'+
+            '</td></tr>';
+    }).join('');
+    recalcTotals();
+}
+
+function recalcTotals(){
+    extracted.forEach(function(it){
+        it.lineTotal=num(it.qty)*num(it.unitPrice);
+    });
+    renderExtracted();
+}
+
+function editField(idx,field,value){
+    extracted[idx][field]=num(value);
+    if(field==='qty'||field==='unitPrice') extracted[idx].lineTotal=num(extracted[idx].qty)*num(extracted[idx].unitPrice);
+    extracted[idx].manual=true;
+    renderExtracted();
+}
+
+function changeMatch(idx,pid){
+    var p=products.find(function(x){return String(x.id)===String(pid);});
+    if(p){
+        extracted[idx].matchedProductId=String(p.id);
+        extracted[idx].matchedName=p.name||'-';
+        extracted[idx].matchScore=100;
+        extracted[idx].manual=true;
+    } else {
+        extracted[idx].matchedProductId='';
+        extracted[idx].matchedName=extracted[idx].name;
+        extracted[idx].matchScore=0;
+    }
+    renderExtracted();
+}
+
+function removeExtracted(idx){
+    extracted.splice(idx,1);
+    renderExtracted();
+}
+
+function openMatchModal(idx){
+    currentMatchIndex=idx;
+    var it=extracted[idx];
+    $('matchExtractedName').value=it.name;
+    $('matchProductSelect').innerHTML='<option value="">-- select --</option>'+products.map(function(p){
+        var sel=(String(p.id)===String(it.matchedProductId))?'selected':'';
+        return '<option value="'+esc(p.id||'')+'" '+sel+'>'+esc(p.name||'-')+' ('+esc(p.sku||'')+')</option>';
+    }).join('');
+    $('matchQty').value=it.qty;
+    $('matchUnitPrice').value=it.unitPrice;
+    POS.openModal('productMatchModal');
+}
+
+function saveProductMatch(){
+    if(currentMatchIndex===null) return;
+    var pid=$('matchProductSelect').value;
+    var qty=num($('matchQty').value);
+    var price=num($('matchUnitPrice').value);
+    var p=pid?products.find(function(x){return String(x.id)===String(pid);}):null;
+    if(pid && p){
+        extracted[currentMatchIndex].matchedProductId=String(p.id);
+        extracted[currentMatchIndex].matchedName=p.name||'-';
+        extracted[currentMatchIndex].matchScore=100;
+    } else {
+        extracted[currentMatchIndex].matchedProductId='';
+        extracted[currentMatchIndex].matchedName=extracted[currentMatchIndex].name;
+        extracted[currentMatchIndex].matchScore=0;
+    }
+    if(qty>0) extracted[currentMatchIndex].qty=qty;
+    if(price>=0) extracted[currentMatchIndex].unitPrice=price;
+    extracted[currentMatchIndex].lineTotal=num(extracted[currentMatchIndex].qty)*num(extracted[currentMatchIndex].unitPrice);
+    extracted[currentMatchIndex].manual=true;
+    POS.closeModal('productMatchModal');
+    renderExtracted();
+}
+
+function autoMatchAllBtn(){ autoMatchAll(); }
+window.autoMatchAll=autoMatchAll;
+
+function toggleReview(){
+    var p=$('rawTextPanel');
+    if(p.style.display==='none'){
+        $('rawText').textContent=pdfText;
+        p.style.display='block';
+    } else {
+        p.style.display='none';
+    }
+}
+
+function goBackToExtracted(){
+    $('confirmPanel').style.display='none';
+    $('extractedPanel').style.display='block';
+}
+
+function confirmImport(){
+    var items=extracted.filter(function(it){ return !!it.matchedProductId && num(it.qty)>0; });
+    if(!items.length){ showToast('Add and match at least one item',true); return; }
+    var saleItems=items.map(function(it){
+        var p=products.find(function(x){return String(x.id)===String(it.matchedProductId);});
+        return {
+            product_id: parseInt(it.matchedProductId),
+            name: it.matchedName||it.name,
+            qty: num(it.qty),
+            unit_price: num(it.unitPrice),
+            discount: 0,
+            pkg_type: 'pkt',
+            pkg_qty: 1,
+            cost_price: num(it.unitPrice),
+            cost_total: num(it.unitPrice)*num(it.qty),
+            line_total: num(it.lineTotal)
+        };
+    });
+    var subtotal=saleItems.reduce(function(s,it){return s+it.line_total;},0);
+    var total=subtotal;
+    var data={
+        date: new Date().toISOString(),
+        customer_id: $('importCustomer').value||null,
+        customer_name: $('importCustomer').options[$('importCustomer').selectedIndex]?$('importCustomer').options[$('importCustomer').selectedIndex].text:'Walk-in',
+        items: saleItems,
+        subtotal: subtotal,
+        discount_amount: 0,
+        tax: 0,
+        total: total,
+        payment_method: $('importPayment').value,
+        amount_tendered: total,
+        account_amount: 0,
+        change: 0,
+        cashier: API.getUserName?API.getUserName():'Cashier',
+        notes: 'Imported from PDF',
+        status: 'completed'
+    };
+    API.saveSale(data).then(function(res){
+        showToast('Sale imported successfully');
+        clearImport();
+        // navigate to receipt if id returned
+        var id=res&&res.id?res.id:null;
+        if(id) POS.navigateTo('receipt.html?id='+id);
+    }).catch(function(err){
+        showToast('Import failed: '+(err.message||'API error'),true);
+    });
+}
+
+function clearImport(){
+    extracted=[];
+    pdfText='';
+    $('pdfFile').value='';
+    $('dropText').textContent='Drag &amp; drop a PDF here or click to browse';
+    $('btnExtract').disabled=true;
+    $('extractedPanel').style.display='none';
+    $('rawTextPanel').style.display='none';
+    $('confirmPanel').style.display='none';
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+    if(!POS.requireAuth()) return;
+    POS.renderSidebar();
+    POS.renderUserMenu();
+    loadData();
+    var dz=$('pdfFile').parentElement;
+    dz.addEventListener('dragover',function(e){e.preventDefault();dz.style.borderColor='#10b981';dz.style.background='#ecfdf5';});
+    dz.addEventListener('dragleave',function(){dz.style.borderColor='var(--border)';dz.style.background='#fafafa';});
+    dz.addEventListener('drop',function(e){
+        e.preventDefault();
+        dz.style.borderColor='var(--border)';dz.style.background='#fafafa';
+        var files=e.dataTransfer.files;
+        if(files.length){ $('pdfFile').files=files; handleFileSelect({files:files}); }
+    });
+});
+</script>
+  <script src="/offline.js"></script>
+</body>
+</html>
